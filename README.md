@@ -22,7 +22,7 @@ The markdown is portable — it works in Codex with minor adaptation.
 
 ## Get the other two skills (free)
 
-The full free sample pack (all three skills) is here — downloading it also joins the waitlist for the AI-Ready Kotlin/Spring Boot Starter:
+The full free sample pack (all three skills) is here, free:
 
 **https://adrianstudio3.gumroad.com/l/dbtsyg**
 

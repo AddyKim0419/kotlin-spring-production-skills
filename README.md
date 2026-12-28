@@ -14,7 +14,7 @@ Each skill is a plain `SKILL.md` — checks in order, output format, and the mis
 
 ## Use it
 
-Copy a skill folder into your agent's skills directory (`.claude/skills/<skill-name>/SKILL.md` in the project, or `~/.claude/skills/`), then ask:
+Copy a skill folder into your agent's skills directory (`.claude/skills/<skill-name>/SKILL.md` in the project, or `~/.claude/skills/`; run `mkdir -p ~/.claude/skills` first on a fresh setup), then ask:
 
 > Use the jpa-n1-detector skill to review `OrderService.listOrders`.
 

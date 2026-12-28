@@ -56,6 +56,8 @@ Flag any code that calls a lazy association inside `map`, `forEach`, `filter`, o
 
 ### 3. Check the repository query
 
+Judge safety per association, not per method. A `JOIN FETCH` or `@EntityGraph` covers only the associations and nested paths it names; its mere presence does not make the method safe. For example, a graph fetching `customer` does not prevent N+1 when the DTO mapper separately reads lazy `items`. Classify each site as fully fetched (every accessed association covered), batched/mitigated (`@BatchSize`), or unsafe.
+
 Look for a query that loads the parent without the association it needs:
 
 ```kotlin
@@ -85,7 +87,7 @@ fun findAllWithGraph(@Param("ids") ids: List<Long>): List<Order>
 **c) Batch fetching when a join is awkward:**
 
 ```properties
-# application.yml — safe default, not a fix for a bad query
+# application.yml — mitigation safety net, not a fix for a bad query
 spring.jpa.properties.hibernate.default_batch_fetch_size=100
 ```
 
@@ -95,7 +97,7 @@ spring.jpa.properties.hibernate.default_batch_fetch_size=100
 val items: List<OrderItem> = listOf()
 ```
 
-Batch fetching turns N queries into N/100 queries. Use it as a safety net, not as the primary fix.
+Batch fetching is mitigation, not an all-clear and not a constant-query guarantee: with a batch size of 100, eligible cold collections need roughly ceil(N/100) additional selects, so the count still grows once the number of owners exceeds 100. Use it as a safety net, not as the primary fix, and label such sites batched/mitigated rather than fully fetched.
 
 **d) Projection / DTO query when only a few columns are needed:**
 
@@ -113,7 +115,7 @@ If the endpoint only needs a count or a few fields, do not load full entities at
 
 Write or require a failing-then-passing test with Testcontainers + a query counter (e.g. datasource-proxy or Hibernate `Statistics`). The test must assert:
 
-1. Loading a page of N parents issues at most 2 queries for the parent + association.
+1. For a fully fetched site, loading a page of N parents issues at most 2 queries for the parent + association. For a batched/mitigated site, assert an explicit query budget instead (for example 1 + ceil(N/100) at `@BatchSize(size = 100)`) on representative cold data, including a dataset larger than the batch size.
 2. The response still contains the association data the endpoint promises.
 
 Example assertion shape (pseudo-code, adapt to the project's test utilities):
@@ -129,14 +131,14 @@ fun `list orders loads items in one fetch join, not N+1`() {
 }
 ```
 
-If the count is still N+1 after the fix, the fix did not apply — usually the service loads via a different repository method than the one you changed, or the DTO mapping touches a second lazy association you missed.
+If the count is still N+1 after the fix, the fix did not apply — usually the service loads via a different repository method than the one you changed, or the DTO mapping touches a lazy association (or nested path) the fetch plan does not cover.
 
 ## Output format
 
 When you run this skill, report:
 
 1. **Where:** file + method + line, and the association that is lazy-loaded in a loop.
-2. **Query count:** expected queries before (1 + N) and after (1–2).
+2. **Query count:** expected queries before (1 + N) and after — 1–2 if fully fetched; for a batched/mitigated site, state the batch-aware budget (for example 1 + ceil(N/100)) and whether the site is fully fetched or only mitigated.
 3. **Smallest fix:** fetch join, EntityGraph, batch size, or projection — with the exact code to change.
 4. **What NOT to do:** do not suggest `EAGER`, do not suggest `JOIN FETCH` on two collections, do not suggest disabling lazy loading globally.
 5. **Test:** the Testcontainers test that proves the fix, or the exact test to add.

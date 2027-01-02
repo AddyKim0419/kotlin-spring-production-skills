@@ -1,0 +1,13 @@
+{
+  "name": "adrian-studio-skills",
+  "owner": { "name": "Adrian Studio" },
+  "plugins": [
+    {
+      "name": "kotlin-spring-production-skills",
+      "source": "./",
+      "description": "Free Claude Code / Codex skills for Kotlin/Spring Boot production problems: JPA N+1, Kafka duplicates, transactional outbox.",
+      "strict": false,
+      "skills": ["./skills/jpa-n1-detector"]
+    }
+  ]
+}
